@@ -1,201 +1,202 @@
-import { ComboBox, Input, ListBox } from "@heroui/react";
-import { ComboBoxStateContext } from "react-aria-components";
-import React, { ReactNode, useCallback, useContext } from "react";
-import { useTranslation } from "react-i18next";
-import { OptionalTag } from "./optional-tag";
-import { cn } from "#/utils/utils";
-import { formControlSettingsFieldClassName } from "#/utils/form-control-classes";
-import { heroUiAutocompleteSelectorButtonClassName } from "#/ui/combobox-caret";
-import { I18nKey } from "#/i18n/declaration";
+import { ComboBox, Input, ListBox } from "@he roui/react";
+import { ComboBoxStateContext }  from "react-aria-components";
+import React, {  ReactNode, useCallback, useContext } from "r eact";
+import { useTranslation } from "react- i18next";
+import { OptionalTag } from "./opti onal-tag";
+import { cn } from "#/utils/utils" ;
+import { formControlSettingsFieldClassName  } from "#/utils/form-control-classes";
+import  { heroUiAutocompleteSelectorButtonClassName  } from "#/ui/combobox-caret";
+import { I18nKe y } from "#/i18n/declaration";
 
-interface SettingsDropdownInputProps {
+interface Set tingsDropdownInputProps {
   testId: string;
-  name: string;
-  items: { key: React.Key; label: string }[];
+   name: string;
+  items: { key: React.Key; lab el: string }[];
   label?: ReactNode;
-  ariaLabel?: string;
+  ariaLa bel?: string;
   wrapperClassName?: string;
-  placeholder?: string;
-  showOptionalTag?: boolean;
+   placeholder?: string;
+  showOptionalTag?: boo lean;
   isDisabled?: boolean;
-  isLoading?: boolean;
+  isLoading?: b oolean;
   defaultSelectedKey?: string;
-  selectedKey?: string | null;
+  sele ctedKey?: string | null;
   /**
-   * Controls the text in the input. Pass it together with ``selectedKey``
-   * when ``allowsCustomValue`` text is the field's value: with only the
-   * selection controlled, a selected key that matches no item resets the
-   * input to "".
+   * Controls  the text in the input. Pass it together with  ``selectedKey``
+   * when ``allowsCustomValue `` text is the field's value: with only the
+    * selection controlled, a selected key that  matches no item resets the
+   * input to "". 
    */
   inputValue?: string;
-  isClearable?: boolean;
+  isClearable?:  boolean;
   allowsCustomValue?: boolean;
-  required?: boolean;
-  onSelectionChange?: (key: React.Key | null) => void;
-  onInputChange?: (value: string) => void;
-  defaultFilter?: (textValue: string, inputValue: string) => boolean;
+  re quired?: boolean;
+  onSelectionChange?: (key:  React.Key | null) => void;
+  onInputChange?:  (value: string) => void;
+  defaultFilter?: ( textValue: string, inputValue: string) => boo lean;
   startContent?: ReactNode;
-  inputWrapperClassName?: string;
-  inputClassName?: string;
+  inputWrap perClassName?: string;
+  inputClassName?: str ing;
 }
 
 function ClearButton({
-  isClearable,
+  isClearable, 
   isDisabled,
   isLoading,
   clearLabel,
-}: {
+}:  {
   isClearable: boolean;
-  isDisabled: boolean | undefined;
-  isLoading: boolean | undefined;
+  isDisabled: boole an | undefined;
+  isLoading: boolean | undefi ned;
   clearLabel: string;
 }) {
-  const state = useContext(ComboBoxStateContext);
-  const handleClear = useCallback(() => {
-    state?.setSelectedKey(null);
-    state?.setInputValue("");
+  const state  = useContext(ComboBoxStateContext);
+  const  handleClear = useCallback(() => {
+    state?. setSelectedKey(null);
+    state?.setInputValu e("");
   }, [state]);
 
-  if (!isClearable || isLoading) return null;
+  if (!isClearable ||  isLoading) return null;
 
   return (
-    <button
+    <butt on
       type="button"
-      aria-label={clearLabel}
+      aria-label={clea rLabel}
       disabled={isDisabled}
-      onClick={handleClear}
-      className="inline-flex size-4 shrink-0 items-center justify-center text-current opacity-60 transition-opacity hover:opacity-100"
+      onC lick={handleClear}
+      className="inline-fl ex size-4 shrink-0 items-center justify-cente r text-current opacity-60 transition-opacity  hover:opacity-100"
     >
       ×
-    </button>
+    </butto n>
   );
 }
 
 function OpenOnClickInput({
-  testId,
+  test Id,
   name,
   className,
   placeholder,
-  ariaLabel,
+  ari aLabel,
   onFocus,
 }: {
   testId: string;
-  name: string;
+  n ame: string;
   className?: string;
-  placeholder?: string;
+  placehol der?: string;
   ariaLabel?: string;
-  onFocus?: React.FocusEventHandler<HTMLInputElement>;
+  onFocus ?: React.FocusEventHandler<HTMLInputElement>; 
 }) {
-  const state = useContext(ComboBoxStateContext);
+  const state = useContext(ComboBoxStat eContext);
   return (
     <Input
-      data-testid={testId}
+      data-t estid={testId}
       name={name}
-      className={className}
-      placeholder={placeholder}
+      classN ame={className}
+      placeholder={placeholde r}
       aria-label={ariaLabel}
-      onFocus={onFocus}
+      onFocus ={onFocus}
       onClick={() => {
-        if (state && !state.isOpen) state.open(null, "manual");
+        if  (state && !state.isOpen) state.open(null, "ma nual");
       }}
     />
   );
 }
 
-export function SettingsDropdownInput({
+export functi on SettingsDropdownInput({
   testId,
-  label,
+  label, 
   ariaLabel,
   wrapperClassName,
   name,
-  items,
+  i tems,
   placeholder,
   showOptionalTag,
-  isDisabled,
+  isD isabled,
   isLoading,
   defaultSelectedKey,
-  selectedKey,
+   selectedKey,
   inputValue,
-  // HeroUI v2's Autocomplete was clearable by default; the v3 ComboBox port
-  // restored that default so callers keep the clear affordance unless they
+  // HeroUI v2's  Autocomplete was clearable by default; the v3  ComboBox port
+  // restored that default so  callers keep the clear affordance unless they 
   // explicitly opt out (#19648).
-  isClearable = true,
+  isCleara ble = true,
   allowsCustomValue,
   required,
-  onSelectionChange,
+   onSelectionChange,
   onInputChange,
-  defaultFilter,
+  defau ltFilter,
   startContent,
-  inputWrapperClassName,
+  inputWrapperClass Name,
   inputClassName,
-}: SettingsDropdownInputProps) {
-  const { t } = useTranslation("openhands");
+}: SettingsDropdownIn putProps) {
+  const { t } = useTranslation("o penhands");
 
   return (
     <label
-      className={cn("flex flex-col gap-2.5 w-full min-w-0", wrapperClassName)}
+      clas sName={cn("flex flex-col gap-2.5 w-full min-w -0", wrapperClassName)}
     >
-      {label && (
-        <div className="flex items-center gap-1">
-          <span className="text-sm">{label}</span>
-          {showOptionalTag && <OptionalTag />}
+      {label &&  (
+        <div className="flex items-center  gap-1">
+          <span className="text-sm">{ label}</span>
+          {showOptionalTag && < OptionalTag />}
         </div>
       )}
-      <ComboBox
+       <ComboBox
         menuTrigger="focus"
-        allowsEmptyCollection
-        aria-label={ariaLabel ?? (typeof label === "string" ? label : name)}
+         allowsEmptyCollection
+        aria-label={a riaLabel ?? (typeof label === "string" ? labe l : name)}
         defaultItems={items}
-        defaultSelectedKey={defaultSelectedKey}
-        selectedKey={selectedKey}
-        inputValue={inputValue}
-        onSelectionChange={onSelectionChange}
-        onInputChange={onInputChange}
-        isDisabled={isDisabled || isLoading}
-        allowsCustomValue={allowsCustomValue}
+         defaultSelectedKey={defaultSelectedKey}
+         selectedKey={selectedKey}
+        input Value={inputValue}
+        onSelectionChange= {onSelectionChange}
+        onInputChange={on InputChange}
+        isDisabled={isDisabled | | isLoading}
+        allowsCustomValue={allow sCustomValue}
         isRequired={required}
-        className="w-full"
-        defaultFilter={defaultFilter}
+         className="w-full"
+        defaultFilt er={defaultFilter}
       >
-        <ComboBox.InputGroup
+        <ComboBox. InputGroup
           className={cn(
-            formControlSettingsFieldClassName,
-            "focus-within:border-contrast/40 dark:focus-within:border-contrast/40 focus-within:ring-1 focus-within:ring-contrast/20",
-            inputWrapperClassName,
-            inputClassName,
+             formControlSettingsFieldClassName,
+             "focus-within:border-contrast/40 dark:fo cus-within:border-contrast/40 focus-within:ri ng-1 focus-within:ring-contrast/20",
+             inputWrapperClassName,
+            inputC lassName,
           )}
         >
-          {startContent || null}
-          <OpenOnClickInput
+          {s tartContent || null}
+          <OpenOnClickIn put
             testId={testId}
-            name={name}
-            className="border-0 bg-transparent shadow-none outline-none focus:ring-0 focus-visible:ring-0 data-[focused=true]:ring-0"
-            placeholder={isLoading ? t(I18nKey.HOME$LOADING) : placeholder}
-            ariaLabel={ariaLabel}
+            n ame={name}
+            className="border-0 bg -transparent shadow-none outline-none focus:r ing-0 focus-visible:ring-0 data-[focused=true ]:ring-0"
+            placeholder={isLoading  ? t(I18nKey.HOME$LOADING) : placeholder}
+             ariaLabel={ariaLabel}
           />
-          <ClearButton
-            isClearable={isClearable}
-            isDisabled={isDisabled}
+           <ClearButton
+            isClearable= {isClearable}
+            isDisabled={isDisab led}
             isLoading={isLoading}
-            clearLabel={t(I18nKey.COMMON$CLEAR_SELECTION)}
+             clearLabel={t(I18nKey.COMMON$CLEAR_SELE CTION)}
           />
-          <ComboBox.Trigger
-            className={heroUiAutocompleteSelectorButtonClassName}
+          <ComboBox.Trig ger
+            className={heroUiAutocomplete SelectorButtonClassName}
           />
-        </ComboBox.InputGroup>
-        <ComboBox.Popover className="rounded-xl">
-          <ListBox<{ key: React.Key; label: string }>>
-            {(item) => (
-              <ListBox.Item
-                id={item.key as string | number}
+         </ComboBox.InputGroup>
+        <ComboBox.Pop over className="rounded-xl">
+          <ListB ox<{ key: React.Key; label: string }>>
+             {(item) => (
+              <ListBox.Ite m
+                id={item.key as string | nu mber}
                 textValue={item.label}
-              >
+               >
                 {item.label}
-              </ListBox.Item>
+               </ListBox.Item>
             )}
-          </ListBox>
-        </ComboBox.Popover>
+           </ListBox>
+        </ComboBox.Popov er>
       </ComboBox>
     </label>
   );
 }
+ 
