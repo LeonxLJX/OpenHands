@@ -202,7 +202,7 @@ const routeSessionFrame = (
       // reconnect and nothing else will ever surface this to the user.
       useErrorMessageStore
         .getState()
-        .setErrorMessage(frame.detail, "conversation", frame.code);
+        .setErrorMessage(frame.detail, "conversation", frame.code, null, slotMeta.isFromPlanningAgent ? "planner" : "main");
       return null;
     default:
       // `sync` needs nothing: the cursor advances on durable frames.
@@ -258,7 +258,7 @@ export function ConversationWebSocketProvider({
     mainDeltaBatcherRef.current = createStreamingDeltaBatcher((frames) => {
       useEventStore.getState().appendStreamingDeltas(frames);
       // A delta means connectivity recovered — mirror handleNonErrorEvent.
-      useErrorMessageStore.getState().clearConnectionError();
+      useErrorMessageStore.getState().clearConnectionError("main");
     });
   }
   const planningDeltaBatcherRef = useRef<StreamingDeltaBatcher | null>(null);
@@ -267,7 +267,7 @@ export function ConversationWebSocketProvider({
       useEventStore
         .getState()
         .appendStreamingDeltas(frames, { isFromPlanningAgent: true });
-      useErrorMessageStore.getState().clearConnectionError();
+      useErrorMessageStore.getState().clearConnectionError("planner");
     });
   }
 
@@ -304,10 +304,10 @@ export function ConversationWebSocketProvider({
     conversationId: string;
   } | null>(null);
 
-  const handleNonErrorEvent = useCallback(() => {
+  const handleNonErrorEvent = useCallback((role: "main" | "planner") => {
     // A normal event means connectivity recovered: clear a transient connection
     // error, but keep sticky conversation errors (e.g. a wrong API key).
-    clearConnectionError();
+    clearConnectionError(role);
   }, [clearConnectionError]);
 
   // Helper function to update metrics from stats event
@@ -695,9 +695,10 @@ export function ConversationWebSocketProvider({
               "conversation",
               errorEvent.code,
               classification,
+              "main",
             );
           } else {
-            handleNonErrorEvent();
+            handleNonErrorEvent("main");
           }
 
           // LLM errors render inline in the chat (see ErrorEventMessage); track
@@ -982,9 +983,10 @@ export function ConversationWebSocketProvider({
               "conversation",
               errorEvent.code,
               classification,
+              "planner",
             );
           } else {
-            handleNonErrorEvent();
+            handleNonErrorEvent("planner");
           }
 
           // LLM errors render inline in the chat (see ErrorEventMessage); track
@@ -1158,7 +1160,7 @@ export function ConversationWebSocketProvider({
       onOpen: () => {
         setMainConnectionState("OPEN");
         hasConnectedRefMain.current = true; // Mark that we've successfully connected
-        clearConnectionError(); // Clear a previous connection error; keep sticky conversation errors
+        clearConnectionError("main"); // Clear a previous connection error; keep sticky conversation errors
         // Progress frames are never replayed, so any slot left open across the
         // gap can never be retired. Discard and wait: the durable message is
         // coming on the cursor regardless.
@@ -1183,7 +1185,7 @@ export function ConversationWebSocketProvider({
           hasConnectedRefMain.current &&
           document.visibilityState !== "hidden"
         ) {
-          setErrorMessage(SERVER_CONNECTION_ERROR_MESSAGE, "connection");
+          setErrorMessage(SERVER_CONNECTION_ERROR_MESSAGE, "connection", null, null, "main");
         }
       },
       onMessage: handleMainMessage,
@@ -1211,7 +1213,7 @@ export function ConversationWebSocketProvider({
       onOpen: async () => {
         setPlanningConnectionState("OPEN");
         hasConnectedRefPlanning.current = true; // Mark that we've successfully connected
-        clearConnectionError(); // Clear a previous connection error; keep sticky conversation errors
+        clearConnectionError("planner"); // Clear a previous connection error; keep sticky conversation errors
         // See the main socket: an open slot cannot survive the gap.
         planningDeltaBatcherRef.current?.reset();
         useEventStore.getState().clearStreamingSlots(true);
@@ -1252,7 +1254,7 @@ export function ConversationWebSocketProvider({
           hasConnectedRefPlanning.current &&
           document.visibilityState !== "hidden"
         ) {
-          setErrorMessage(SERVER_CONNECTION_ERROR_MESSAGE, "connection");
+          setErrorMessage(SERVER_CONNECTION_ERROR_MESSAGE, "connection", null, null, "planner");
         }
       },
       onMessage: handlePlanningMessage,
@@ -1604,3 +1606,4 @@ export const useConversationWebSocket =
     // This allows the hook to be called conditionally based on conversation version
     return context || null;
   };
+
