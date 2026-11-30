@@ -97,9 +97,8 @@ export function ChatInterface({
   const { setMessageToSend, conversationMode, planContent } =
     useConversationStore();
   const {
-    errorMessage,
-    errorCode,
-    errorClassification,
+    main: mainError,
+    planner: plannerError,
     removeErrorMessage,
     setErrorMessage,
   } = useErrorMessageStore();
@@ -539,7 +538,7 @@ export function ChatInterface({
     isStartingStatus,
     isStopStatus,
     curAgentState,
-    errorMessage,
+    errorMessage: mainError?.errorMessage ?? null,
     t,
   });
 
@@ -673,25 +672,46 @@ export function ChatInterface({
           <div className="flex shrink-0 flex-col gap-1.5 pb-4">
             <SkillInstallRestartBanner conversationId={conversationId} />
             <BtwMessages conversationId={conversationId} />
-            {errorMessage && (
+            {mainError && (
               <ErrorMessageBanner
-                message={errorMessage}
-                code={errorCode}
-                classification={errorClassification}
-                onDismiss={removeErrorMessage}
+                message={mainError.errorMessage}
+                code={mainError.errorCode}
+                classification={mainError.errorClassification}
+                onDismiss={() => removeErrorMessage("main")}
                 onRetry={
-                  errorMessage === SERVER_CONNECTION_ERROR_MESSAGE
+                  mainError.errorMessage === SERVER_CONNECTION_ERROR_MESSAGE
                     ? () => conversationWebSocket?.reconnect()
                     : undefined
                 }
                 // Locked-to-Cloud blocks the Canvas agent settings page
                 // (OHE-3457).
                 onReauth={
-                  isAcpAuthErrorCode(errorCode) && getLockedCloudHost() === null
+                  isAcpAuthErrorCode(mainError.errorCode) && getLockedCloudHost() === null
                     ? () => navigate("/settings/agents")
                     : undefined
                 }
               />
+            )}
+            {plannerError && (
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-medium text-muted">Planner</span>
+                <ErrorMessageBanner
+                  message={plannerError.errorMessage}
+                  code={plannerError.errorCode}
+                  classification={plannerError.errorClassification}
+                  onDismiss={() => removeErrorMessage("planner")}
+                  onRetry={
+                    plannerError.errorMessage === SERVER_CONNECTION_ERROR_MESSAGE
+                      ? () => conversationWebSocket?.reconnect()
+                      : undefined
+                  }
+                  onReauth={
+                    isAcpAuthErrorCode(plannerError.errorCode) && getLockedCloudHost() === null
+                      ? () => navigate("/settings/agents")
+                      : undefined
+                  }
+                />
+              </div>
             )}
 
             {llmBlocked && !isArchivedConversation && (
@@ -754,3 +774,4 @@ export function ChatInterface({
     </WorkspaceFilesForChatProvider>
   );
 }
+
