@@ -8,59 +8,75 @@ import type { ErrorClassification } from "@openhands/typescript-client";
  */
 export type ErrorMessageType = "connection" | "conversation";
 
-interface ErrorMessageState {
-  errorMessage: string | null;
-  errorType: ErrorMessageType | null;
-  /**
-   * Structured error code from a ConversationErrorEvent/ServerErrorEvent (e.g.
-   * "ACPAuthRequired"), used to render a code-specific header + recovery action.
-   * null for errors that carry no code (connection errors, plain strings).
-   */
+/** Which conversation socket produced the error. */
+export type ErrorMessageRole = "main" | "planner";
+
+export interface ErrorEntry {
+  errorMessage: string;
+  errorType: ErrorMessageType;
   errorCode: string | null;
   errorClassification: ErrorClassification | null;
 }
 
+interface ErrorMessageState {
+  main: ErrorEntry | null;
+  planner: ErrorEntry | null;
+}
+
 interface ErrorMessageActions {
+  /** Store an error for a given role. Defaults to "main". */
   setErrorMessage: (
     message: string,
     type?: ErrorMessageType,
     code?: string | null,
     classification?: ErrorClassification | null,
+    role?: ErrorMessageRole,
   ) => void;
-  removeErrorMessage: () => void;
-  /** Clears the error only when it is a transient connection error. */
-  clearConnectionError: () => void;
+  /**
+   * Dismiss a single role's error. Omitting `role` clears both - used by the
+   * conversation-switch effect in `conversation.tsx` and the global
+   * reconnect() in `conversation-websocket-context.tsx`.
+   */
+  removeErrorMessage: (role?: ErrorMessageRole) => void;
+  /**
+   * Clear only transient connection errors. Omitting `role` clears both
+   * roles' connection errors (used by page-visibility reconnect after the tab
+   * returns to foreground).
+   */
+  clearConnectionError: (role?: ErrorMessageRole) => void;
 }
 
 type ErrorMessageStore = ErrorMessageState & ErrorMessageActions;
 
-const initialState: ErrorMessageState = {
-  errorMessage: null,
-  errorType: null,
-  errorCode: null,
-  errorClassification: null,
-};
+const emptyState: ErrorMessageState = { main: null, planner: null };
 
 export const useErrorMessageStore = create<ErrorMessageStore>((set) => ({
-  ...initialState,
+  ...emptyState,
 
   setErrorMessage: (
     message: string,
     type: ErrorMessageType = "conversation",
     code: string | null = null,
     classification: ErrorClassification | null = null,
+    role: ErrorMessageRole = "main",
   ) =>
     set(() => ({
-      errorMessage: message,
-      errorType: type,
-      errorCode: code,
-      errorClassification: classification,
-    })),
+      [role]: { errorMessage: message, errorType: type, errorCode: code, errorClassification: classification },
+    } as Pick<ErrorMessageState, ErrorMessageRole>),
 
-  removeErrorMessage: () => set(() => ({ ...initialState })),
+  removeErrorMessage: (role?: ErrorMessageRole) =>
+    set(() => (role ? { [role]: null } : { ...emptyState }) as Partial<ErrorMessageState>),
 
-  clearConnectionError: () =>
-    set((state) =>
-      state.errorType === "connection" ? { ...initialState } : state,
-    ),
+  clearConnectionError: (role?: ErrorMessageRole) =>
+    set((state) => {
+      const targets = role ? [role] : (["main", "planner"] as ErrorMessageRole[]);
+      const next: Partial<ErrorMessageState> = {};
+      for (const r of targets) {
+        const entry = state[r];
+        if (entry && entry.errorType === "connection") {
+          next[r] = null;
+        }
+      }
+      return next;
+    }),
 }));
