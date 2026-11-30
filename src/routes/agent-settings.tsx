@@ -1217,6 +1217,7 @@ export function AgentSettingsScreen({
             onSelectionChange={(key) => {
               if (key) setSystemPromptMode(key as SystemPromptMode);
             }}
+            isClearable={false}
           />
           {systemPromptMode !== "standard" ? (
             <textarea
@@ -1301,6 +1302,7 @@ export function AgentSettingsScreen({
               if (key === null || key === undefined) return;
               setRouter(key === ROUTER_OFF_KEY ? null : String(key));
             }}
+            isClearable={false}
           />
           {routerDangling ? (
             <Typography.Text
@@ -1351,6 +1353,7 @@ export function AgentSettingsScreen({
               if (!key) return;
               setToolsMode(key as ProfileScopeMode);
             }}
+            isClearable={false}
           />
           {toolCatalogFailed && standardToolNames === undefined ? (
             <div
